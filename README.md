@@ -26,7 +26,8 @@ cd ubuntu-rime-ice-setup
 4. 拉 rime-ice 配置到 `~/.config/ibus/rime/`
 5. 应用自定义 patch（横排候选词、拼音外联预览）
 6. 设 GNOME 输入源 + 快捷键
-7. 重启 ibus 并切到 rime
+7. 写 IM 环境变量到 `~/.xprofile`（让 GTK/Qt/X 应用走 ibus）
+8. 重启 ibus 并切到 rime
 
 ## 自定义内容
 
@@ -60,3 +61,5 @@ sudo apt install --reinstall librime1 librime-bin librime-plugin-lua librime-plu
 - **Ctrl+Space 不生效**：99% 是 `org.freedesktop.ibus.general.hotkey triggers` 没设 —— ibus 会吃掉这个键不放给 GNOME。脚本已自动设。
 - **librime 1.13+ 编译失败**：22.04 的 Boost 1.74 不支持 `BOOST_DLL_USE_STD_FS`。坚持用 1.9.0。
 - **macOS 宿主下 Ctrl+Space 被抢**：去 macOS「系统设置 → 键盘 → 键盘快捷键 → 输入法」关掉那个绑定。
+- **链接报错 `undefined reference to ... @GLIBCXX_3.4.30`**：cmake 找到了 anaconda/miniconda 里的 Boost，连带把 conda 的旧 libstdc++ 拖进来。脚本会自动屏蔽常见 conda 路径；如果你 conda 装在别处，手动加到 `CMAKE_IGNORE_PATH`。
+- **能切到 rime 但打字没拼音**：99% 是 `GTK_IM_MODULE` / `QT_IM_MODULE` / `XMODIFIERS` 这几个 IM 环境变量没设，X 应用根本没接 ibus。脚本写到 `~/.xprofile` 自动生效，老应用要重启或注销重登才会读到。
