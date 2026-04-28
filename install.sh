@@ -91,6 +91,16 @@ step "6/9 写入自定义配置（横排候选词、外联拼音预览）"
 install -m644 "${REPO_ROOT}/config/ibus_rime.custom.yaml" "${RIME_USER_DIR}/ibus_rime.custom.yaml"
 
 step "7/9 配置 GNOME 输入源 + Ctrl+Space 切换"
+# 如果脚本经 SSH 跑（没绑到 GUI 会话的 dbus），gsettings 会写到 ssh 自己的临时 bus，GUI 完全不可见。
+# 抓 gnome-shell 的 dbus 地址用上。
+GS_PID="$(pgrep -u "$(id -u)" -f '^/usr/bin/gnome-shell' | head -1 || true)"
+if [[ -n "${GS_PID}" && -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  GUI_DBUS="$(tr '\0' '\n' </proc/${GS_PID}/environ 2>/dev/null | grep '^DBUS_SESSION_BUS_ADDRESS=' | cut -d= -f2-)"
+  [[ -n "${GUI_DBUS}" ]] && export DBUS_SESSION_BUS_ADDRESS="${GUI_DBUS}"
+fi
+[[ -z "${XDG_RUNTIME_DIR:-}" ]] && export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+[[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
+
 gsettings set org.gnome.desktop.input-sources sources \
   "[('xkb', 'us'), ('ibus', 'rime')]"
 gsettings set org.gnome.desktop.wm.keybindings switch-input-source \
